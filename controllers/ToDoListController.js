@@ -1,92 +1,89 @@
-const mongoose=require('mongoose');
-const ToDoList=require('../model/ToDoListModel');
+let tasks = [
+  { id: 1, title: "Learn HTTP and REST basics", done: true },
+  { id: 2, title: "Build CRUD endpoints in Express", done: false },
+  { id: 3, title: "Document API with Swagger UI", done: false }
+];
+let nextId = 4;
 
-async function AddList(req,res){
-  try
-  {
-    const{title,content}=req.body;
+async function GetAllTasks(req, res) {
+  return res.status(200).json(tasks);
+}
 
-    if(!title || !content){
-      return res.status(400).json("Please filled out all the relevant information")
-    }
+async function GetOneTask(req, res) {
+  const taskId = parseInt(req.params.id, 10);
+  const task = tasks.find(t => t.id === taskId);
 
-    const newToDoList=new ToDoList({
-      title,
-      content
-    })
-
-    await newToDoList.save();
-    return res.status(201).json("A new item to do has been added !")
+  if (!task) {
+    return res.status(404).json({ error: `Task ${req.params.id} not found` });
   }
-  catch
-  {
-  return res.status(500).json('The itam cannot be added please try again')
+
+  return res.status(200).json(task);
+}
+
+async function AddTask(req, res) {
+  const { title } = req.body;
+
+  if (!title || typeof title !== 'string' || title.trim() === '') {
+    return res.status(400).json({ error: "Title is required and must not be empty" });
   }
+
+  const newTask = {
+    id: nextId++,
+    title: title.trim(),
+    done: false
+  };
+
+  tasks.push(newTask);
+  return res.status(201).json(newTask);
 }
 
-async function GetAllToDoListItems(res,req){
-  try
-  {
-    const lists=await ToDoList.find();
-    if(!lists){
-      return res.status(400).json({success:false,message:'No records'})
+async function UpdateTask(req, res) {
+  const taskId = parseInt(req.params.id, 10);
+  const taskIndex = tasks.findIndex(t => t.id === taskId);
+
+  if (taskIndex === -1) {
+    return res.status(404).json({ error: `Task ${req.params.id} not found` });
+  }
+
+  const { title, done } = req.body;
+
+  if (title === undefined && done === undefined) {
+    return res.status(400).json({ error: "Request body must contain 'title' or 'done'" });
+  }
+
+  if (title !== undefined) {
+    if (typeof title !== 'string' || title.trim() === '') {
+      return res.status(400).json({ error: "Title must be a non-empty string" });
     }
-    return res.status(200).json({success:true,data:lists})
+    tasks[taskIndex].title = title.trim();
+  }
+
+  if (done !== undefined) {
+    if (typeof done !== 'boolean') {
+      return res.status(400).json({ error: "'done' must be a boolean (true/false)" });
     }
-    catch(error){
-      return res.status(400).json({success:false,message:error.message})
-    }
+    tasks[taskIndex].done = done;
+  }
+
+  return res.status(200).json(tasks[taskIndex]);
 }
 
-async function GetOneListItem(req,res) {
-  try{
-    const{id}=req.params;
-    const list=await ToDoList.findById(id);
-  
-    if(!list){
-      return res.status(400).json({success:false,message:'No records'})
-    }
-  
-    return res.status(200).json({success:true,data:list})
-   }
-   catch(error){
-     return res.status(400).json({success:false,message:error.message})
-   }
+async function DeleteTask(req, res) {
+  const taskId = parseInt(req.params.id, 10);
+  const taskIndex = tasks.findIndex(t => t.id === taskId);
+
+  if (taskIndex === -1) {
+    return res.status(404).json({ error: `Task ${req.params.id} not found` });
+  }
+
+  tasks.splice(taskIndex, 1);
+  return res.status(204).send();
 }
 
-async function UpdateList(req,res){
-  try{
-    const{id}=req.params;
-    const list=await ToDoList.findByIdAndUpdate(
-      id,
-     {$set:req.body},
-     {new:true,runValidators:true});
-  
-    if(!list){
-      return res.status(400).json({success:false,message:'No records'})
-    }
-  
-    return res.status(200).json({success:true,data:list})
-   }
-   catch(error){
-     return res.status(400).json({success:false,message:error.message})
-   }
-}
-
-async function DeleteList(req,res){
-  try{
-    const{id}=req.params;
-    const list=await ToDoList.findByIdAndDelete(id);
-  
-    if(!list){
-      return res.status(400).json({success:false,message:'No records'})
-    }
-  
-    return res.status(200).json({success:true,data:list})
-   }
-   catch(error){
-     return res.status(400).json({success:false,message:error.message})
-   }
-}
-
-module.exports={AddList,GetAllToDoListItems,GetOneListItem,UpdateList,DeleteList};
+module.exports = {
+  GetAllTasks,
+  GetOneTask,
+  AddTask,
+  UpdateTask,
+  DeleteTask
+};

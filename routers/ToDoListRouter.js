@@ -1,11 +1,17 @@
-const express=require('express');
-const router=express.Router();
-const{AddList,GetAllToDoListItems,GetOneListItem,UpdateList,DeleteList}=require('../controllers/ToDoListController');
+const express = require('express');
+const router = express.Router();
+const {
+  GetAllTasks,
+  GetOneTask,
+  AddTask,
+  UpdateTask,
+  DeleteTask
+} = require('../controllers/ToDoListController');
 
-router.post('/add',AddList)
-router.get('/',GetAllToDoListItems)
-router.get('/:id',GetOneListItem)
-router.put('/update/:id',UpdateList)
-router.delete('/delete/:id',DeleteList)
+router.get('/', GetAllTasks);
+router.post('/', AddTask);
+router.get('/:id', GetOneTask);
+router.put('/:id', UpdateTask);
+router.delete('/:id', DeleteTask);
 
-module.exports=router;
+module.exports = router;
